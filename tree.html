@@ -107,61 +107,45 @@
     return c;
   }
 
-  function bellSprite() {
-    var key = 'bell';
-    if (SPR[key]) return SPR[key];
-    var S = 80, c = document.createElement('canvas');
-    c.width = c.height = S;
-    var g = c.getContext('2d');
-    var cx = S / 2, top = S * 0.18, bot = S * 0.66, w = S * 0.28;
-    g.beginPath();
-    g.moveTo(cx - w, bot);
-    g.quadraticCurveTo(cx - w * 1.05, top, cx, top);
-    g.quadraticCurveTo(cx + w * 1.05, top, cx + w, bot);
-    g.closePath();
-    var grd = g.createLinearGradient(cx - w, 0, cx + w, 0);
-    grd.addColorStop(0, '#8a5a12');
-    grd.addColorStop(0.28, '#ffd977');
-    grd.addColorStop(0.52, '#fff6cf');
-    grd.addColorStop(1, '#b8842a');
-    g.fillStyle = grd; g.fill();
-    g.beginPath(); g.ellipse(cx, bot, w * 1.08, S * 0.052, 0, 0, 6.284);
-    g.fillStyle = '#e8b84a'; g.fill();
-    g.beginPath(); g.arc(cx, bot + S * 0.095, S * 0.05, 0, 6.284);
-    g.fillStyle = '#f7df9a'; g.fill();
-    g.beginPath(); g.ellipse(cx - w * 0.34, top + S * 0.15, w * 0.2, S * 0.12, -0.32, 0, 6.284);
-    g.fillStyle = 'rgba(255,255,255,0.6)'; g.fill();
-    SPR[key] = c; return c;
-  }
-
-  function wreathSprite() {
-    var key = 'wreath';
-    if (SPR[key]) return SPR[key];
-    var S = 140, c = document.createElement('canvas');
-    c.width = c.height = S;
-    var g = c.getContext('2d');
-    var cx = S / 2, cy = S / 2, R = S * 0.34;
-    var greens = ['#14522c', '#1f6b3a', '#2e8b4f', '#3fa35f', '#57b877'];
-    for (var i = 0; i < 190; i++) {
-      var a = (i / 110) * Math.PI * 2 + (Math.random() - 0.5) * 0.05;
-      var rr = R * (0.8 + Math.random() * 0.32);
-      var x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
-      g.beginPath();
-      g.ellipse(x, y, S * 0.06 * (0.8 + Math.random() * 0.7), S * 0.03, a + Math.PI / 2 + (Math.random() - 0.5) * 0.8, 0, 6.284);
-      g.fillStyle = greens[i % 5]; g.fill();
+  // 铃铛：用光点勾勒铃形（无贴图，纯光）
+  function drawBellLight(cx, cy, s, alpha, rotA) {
+    var img = sp([255, 232, 170], 3.2, true);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rotA);
+    function dot(px, py, k) {
+      var d = s * 0.26 * k;
+      ctx.globalAlpha = Math.min(1, alpha * (0.7 + Math.random() * 0.4));
+      ctx.drawImage(img, px - d / 2, py - d / 2, d, d);
     }
-    for (var k = 0; k < 7; k++) {
-      var aa = (k / 7) * Math.PI * 2 + 0.35;
-      g.beginPath();
-      g.arc(cx + Math.cos(aa) * R * 0.92, cy + Math.sin(aa) * R * 0.92, S * 0.042, 0, 6.284);
-      g.fillStyle = '#d92b3d'; g.fill();
+    // 冠部小弧
+    for (var i = 0; i <= 6; i++) {
+      var u = i / 6;
+      var ax = -s * 0.19 + u * s * 0.38;
+      dot(ax, -s * 0.44 - Math.sin(u * Math.PI) * s * 0.09, 0.95);
     }
-    g.fillStyle = '#b81c2b';
-    g.beginPath(); g.moveTo(cx, cy + R * 0.92); g.lineTo(cx - S * 0.095, cy + R * 1.16); g.lineTo(cx - S * 0.015, cy + R * 1.0); g.closePath(); g.fill();
-    g.beginPath(); g.moveTo(cx, cy + R * 0.92); g.lineTo(cx + S * 0.095, cy + R * 1.16); g.lineTo(cx + S * 0.015, cy + R * 1.0); g.closePath(); g.fill();
-    SPR[key] = c; return c;
+    // 左右外扩的钟身（二次贝塞尔采样）
+    for (var j = 0; j <= 10; j++) {
+      var v = j / 10;
+      var lx = (1 - v) * (1 - v) * (-s * 0.19) + 2 * (1 - v) * v * (-s * 0.36) + v * v * (-s * 0.44);
+      var ly = (1 - v) * (1 - v) * (-s * 0.44) + 2 * (1 - v) * v * (-s * 0.16) + v * v * (s * 0.30);
+      dot(lx, ly, 1.0);
+      dot(-lx, ly, 1.0);
+    }
+    // 底沿（微微下弯）
+    for (var k = 0; k <= 12; k++) {
+      var w0 = k / 12;
+      dot(-s * 0.48 + w0 * s * 0.96, s * 0.31 + Math.sin(w0 * Math.PI) * s * 0.06, 1.05);
+    }
+    // 铃舌
+    dot(0, s * 0.50, 1.3);
+    // 中心一点柔光
+    ctx.globalAlpha = alpha * 0.30;
+    var gi = sp([255, 240, 200], 8, true);
+    ctx.drawImage(gi, -s * 0.55, -s * 0.45, s * 1.1, s * 1.1);
+    ctx.restore();
+    ctx.globalAlpha = 1;
   }
-
   function build() {
     parts.length = 0; lights.length = 0; orns.length = 0;
     gold.length = 0; ring.length = 0; snow.length = 0; star.length = 0;
@@ -287,9 +271,7 @@
       });
     }
 
-    // 花环（一左一右，挂在树身下部）
-    wreaths.push({ u: 0.18, a: 0.62, size: portrait ? 96 : 118, ph: 0.4 });
-    wreaths.push({ u: 0.10, a: Math.PI - 0.55, size: portrait ? 84 : 104, ph: 2.1 });
+
     var SN = portrait ? 420 : 520;
     for (var f = 0; f < SN; f++) {
       snow.push({
@@ -411,25 +393,8 @@
       ctx.drawImage(bimg, ox - orr, oy - orr, orr * 2, orr * 2);
     }
 
-    // 花环
-    for (var wr = 0; wr < wreaths.length; wr++) {
-      var WR = wreaths[wr];
-      var wa = WR.a + rot;
-      var wrr = radiusAt(WR.u) * 1.12;
-      var wx = CX + Math.sin(wa) * wrr;
-      var wy = BASE - (BASE - TOP) * WR.u;
-      var wdepth = 0.6 + 0.4 * (Math.cos(wa) * 0.5 + 0.5);
-      var wsz = WR.size * wdepth * (W / 900);
-      var wimg = wreathSprite();
-      ctx.globalAlpha = 0.92;
-      ctx.save();
-      ctx.translate(wx, wy);
-      ctx.rotate(Math.sin(t * 0.8 + WR.ph) * 0.06);
-      ctx.drawImage(wimg, -wsz / 2, -wsz / 2, wsz, wsz);
-      ctx.restore();
-    }
 
-    // 铃铛
+    // 铃铛（用光点勾出铃形，没有贴图）
     for (var bl = 0; bl < bells.length; bl++) {
       var BE = bells[bl];
       var ba = BE.a + rot;
@@ -437,14 +402,8 @@
       var bx = CX + Math.sin(ba) * brr;
       var by = BASE - (BASE - TOP) * BE.u;
       var bdepth = 0.55 + 0.45 * (Math.cos(ba) * 0.5 + 0.5);
-      var bsz = BE.size * bdepth * (W / 900);
-      var bimg = bellSprite();
-      ctx.globalAlpha = 0.9 * bdepth;
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(Math.sin(t * 1.6 + BE.ph) * 0.16);
-      ctx.drawImage(bimg, -bsz / 2, -bsz * 0.42, bsz, bsz);
-      ctx.restore();
+      var bsz = BE.size * bdepth * (Math.min(W, H) / 900);
+      drawBellLight(bx, by, bsz, 0.72 * bdepth * (0.82 + 0.18 * Math.sin(t * 2 + BE.ph)), Math.sin(t * 1.6 + BE.ph) * 0.12);
     }
 
     // 星星
@@ -511,24 +470,24 @@
 
     // 文字：上白下绿，像雪积在叶子上
     var lines = ['冬天的花与麦芽糖都很甜', '而我的又一年圣诞，依然只想和你一起过'];
-    var fs = Math.min(W * 0.92 / 19, Math.min(W, H) * 0.072);
+    var fs = Math.min(W * 0.92 / 19, Math.min(W, H) * (H > W ? 0.072 : 0.052));
     fs = Math.max(12, fs);
-    ctx.globalAlpha = 0.96;
+    ctx.globalAlpha = 0.68;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = fs + 'px "STKaiti","KaiTi","Songti SC","SimSun",serif';
     var lineH = fs * 1.58;
-    var blockTop = BASE + (H - BASE) * 0.26;
+    var blockTop = BASE + (H - BASE) * (H > W ? 0.24 : 0.20);
     for (var li3 = 0; li3 < lines.length; li3++) {
       var ly = blockTop + li3 * lineH;
       var tg = ctx.createLinearGradient(0, ly - fs * 0.62, 0, ly + fs * 0.62);
-      tg.addColorStop(0.00, 'rgba(255,255,255,1)');
-      tg.addColorStop(0.34, 'rgba(238,255,246,0.98)');
+      tg.addColorStop(0.00, 'rgba(245,252,248,0.95)');
+      tg.addColorStop(0.34, 'rgba(226,246,236,0.92)');
       tg.addColorStop(0.58, 'rgba(168,232,196,0.97)');
       tg.addColorStop(1.00, 'rgba(46,140,96,0.96)');
       ctx.fillStyle = tg;
-      ctx.shadowColor = 'rgba(150,255,205,0.38)';
-      ctx.shadowBlur = 14;
+      ctx.shadowColor = 'rgba(150,255,205,0.20)';
+      ctx.shadowBlur = 9;
       ctx.fillText(lines[li3], CX, ly);
     }
     ctx.shadowBlur = 0;
