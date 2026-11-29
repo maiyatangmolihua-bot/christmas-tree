@@ -64,7 +64,8 @@
   var WHITE   = [246, 248, 252];
 
   var parts = [], lights = [], orns = [], gold = [], ring = [], snow = [], star = [];
-  var bells = [], wreaths = [];
+  var bells = [];
+  var textMask = null, textOut = null, textMeta = null;
 
   function sprite(color, r, soft) {
     var d = Math.ceil(r * 2);
@@ -293,9 +294,82 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.fillStyle = '#03060a'; ctx.fillRect(0, 0, W, H);
     build();
+    buildTextLayer();
   }
 
   function radiusAt(u) { return RMAX * (1 - u); }
+
+  // ---- 流光文字：先把字做成一张遮罩，再每帧给它上色 + 扫一道光 ----
+  function buildTextLayer() {
+    var lines = ['冬天的花与麦芽糖都很甜', '而我的又一年圣诞，依然只想和你一起过'];
+    var fs = Math.min(W * 0.92 / 19, Math.min(W, H) * (H > W ? 0.056 : 0.040));
+    fs = Math.max(11, fs);
+    var lineH = fs * 1.66;
+    var blockTop = BASE + (H - BASE) * (H > W ? 0.28 : 0.22);
+    var top = blockTop - fs * 1.3;
+    var h = lineH * (lines.length - 1) + fs * 2.6;
+
+    textMask = document.createElement('canvas');
+    textMask.width = Math.ceil(W * DPR);
+    textMask.height = Math.ceil(h * DPR);
+    var g = textMask.getContext('2d');
+    g.scale(DPR, DPR);
+    g.font = fs + 'px "STKaiti","KaiTi","Songti SC","SimSun",serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#ffffff';
+    for (var i = 0; i < lines.length; i++) {
+      g.fillText(lines[i], W / 2, blockTop - top + i * lineH);
+    }
+
+    textOut = document.createElement('canvas');
+    textOut.width = textMask.width;
+    textOut.height = textMask.height;
+    textMeta = { y: top, w: W, h: h, fs: fs, lineH: lineH };
+  }
+
+  function drawTextFlow(t) {
+    if (!textMask) return;
+    var g = textOut.getContext('2d');
+    var pw = textOut.width, ph = textOut.height;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, pw, ph);
+    g.drawImage(textMask, 0, 0);
+
+    // 上白下绿的底色
+    g.globalCompositeOperation = 'source-in';
+    var vg = g.createLinearGradient(0, 0, 0, ph);
+    vg.addColorStop(0.00, 'rgba(226,246,238,0.85)');
+    vg.addColorStop(0.40, 'rgba(186,228,206,0.82)');
+    vg.addColorStop(0.72, 'rgba(140,200,168,0.80)');
+    vg.addColorStop(1.00, 'rgba(96,168,132,0.78)');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, pw, ph);
+
+    // 一道从左往右缓慢流动的高光
+    g.globalCompositeOperation = 'source-atop';
+    var sweep = ((t * 0.14) % 1.7) - 0.35;
+    var sg = g.createLinearGradient((sweep - 0.22) * pw, 0, (sweep + 0.22) * pw, 0);
+    sg.addColorStop(0, 'rgba(255,255,255,0)');
+    sg.addColorStop(0.44, 'rgba(255,255,255,0)');
+    sg.addColorStop(0.50, 'rgba(255,255,255,0.62)');
+    sg.addColorStop(0.56, 'rgba(255,255,255,0)');
+    sg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sg;
+    g.fillRect(0, 0, pw, ph);
+
+    // 再叠一层很淡的呼吸光晕
+    g.globalCompositeOperation = 'source-atop';
+    var pulse = 0.06 + 0.05 * (0.5 + 0.5 * Math.sin(t * 1.1));
+    g.fillStyle = 'rgba(210,255,230,' + pulse.toFixed(3) + ')';
+    g.fillRect(0, 0, pw, ph);
+
+    g.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 0.55;
+    ctx.drawImage(textOut, 0, textMeta.y, textMeta.w, textMeta.h);
+    ctx.globalAlpha = 1;
+  }
 
   var last = performance.now();
   function frame(now) {
@@ -468,29 +542,8 @@
       ctx.textBaseline = 'middle';
     }
 
-    // 文字：上白下绿，像雪积在叶子上
-    var lines = ['冬天的花与麦芽糖都很甜', '而我的又一年圣诞，依然只想和你一起过'];
-    var fs = Math.min(W * 0.92 / 19, Math.min(W, H) * (H > W ? 0.072 : 0.052));
-    fs = Math.max(12, fs);
-    ctx.globalAlpha = 0.68;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = fs + 'px "STKaiti","KaiTi","Songti SC","SimSun",serif';
-    var lineH = fs * 1.58;
-    var blockTop = BASE + (H - BASE) * (H > W ? 0.24 : 0.20);
-    for (var li3 = 0; li3 < lines.length; li3++) {
-      var ly = blockTop + li3 * lineH;
-      var tg = ctx.createLinearGradient(0, ly - fs * 0.62, 0, ly + fs * 0.62);
-      tg.addColorStop(0.00, 'rgba(245,252,248,0.95)');
-      tg.addColorStop(0.34, 'rgba(226,246,236,0.92)');
-      tg.addColorStop(0.58, 'rgba(168,232,196,0.97)');
-      tg.addColorStop(1.00, 'rgba(46,140,96,0.96)');
-      ctx.fillStyle = tg;
-      ctx.shadowColor = 'rgba(150,255,205,0.20)';
-      ctx.shadowBlur = 9;
-      ctx.fillText(lines[li3], CX, ly);
-    }
-    ctx.shadowBlur = 0;
+    // 文字：上白下绿 + 一道缓缓流过的光
+    drawTextFlow(t);
 
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
