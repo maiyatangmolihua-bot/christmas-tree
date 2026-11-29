@@ -32,11 +32,12 @@
   var t0 = performance.now();
 
   // ---------- 音乐 / 律动 ----------
-  var ROT_SPEED = 0.22;        // 基础自转速度（越大转得越快）
-  var FLOW_SPEED = 0.10;       // 金色光带基础流动速度
-  var BEAT_BOOST = 1.15;       // 鼓点带来的额外加速幅度（0 = 不随音乐变）
+  var ROT_SPEED = 0.38;        // 基础自转速度（越大转得越快）
+  var FLOW_SPEED = 0.12;       // 金色光带基础流动速度
+  var BEAT_BOOST = 1.50;       // 每个音符带来的额外加速幅度（0 = 不随音乐变）
   var audioReady = false, analyser = null, freqData = null, audioCtx = null;
   var beat = 0, energyAvg = 0, rotPhase = 0, flowPhase = 0;
+  var prevSpec = new Float32Array(64);
   var ROT_SPEED = 0.24;
   var TURNS = 3.2;
 
@@ -242,12 +243,16 @@
     // 音乐能量 -> 节拍包络
     if (analyser) {
       analyser.getByteFrequencyData(freqData);
-      var bass = 0;
-      for (var bi = 0; bi < 10; bi++) bass += freqData[bi];
-      bass /= 10 * 255;
-      energyAvg = energyAvg * 0.97 + bass * 0.03;
-      var onset = Math.max(0, bass - energyAvg * 1.12);
-      beat = Math.max(beat * 0.90, Math.min(1.6, onset * 3.2));
+      var flux = 0, sum = 0;
+      for (var bi = 0; bi < 64; bi++) {
+        var v = freqData[bi] / 255;
+        sum += v;
+        if (v > prevSpec[bi]) flux += v - prevSpec[bi];
+        prevSpec[bi] = v;
+      }
+      var e = sum / 64;
+      energyAvg = energyAvg * 0.96 + e * 0.04;
+      beat = Math.max(beat * 0.90, Math.min(1.7, flux * 2.6));
     } else {
       beat *= 0.92;
     }
