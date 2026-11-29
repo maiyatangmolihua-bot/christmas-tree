@@ -64,6 +64,7 @@
   var WHITE   = [246, 248, 252];
 
   var parts = [], lights = [], orns = [], gold = [], ring = [], snow = [], star = [];
+  var bells = [], wreaths = [];
 
   function sprite(color, r, soft) {
     var d = Math.ceil(r * 2);
@@ -104,6 +105,61 @@
     g.fill();
     SPR[key] = c;
     return c;
+  }
+
+  function bellSprite() {
+    var key = 'bell';
+    if (SPR[key]) return SPR[key];
+    var S = 80, c = document.createElement('canvas');
+    c.width = c.height = S;
+    var g = c.getContext('2d');
+    var cx = S / 2, top = S * 0.18, bot = S * 0.66, w = S * 0.28;
+    g.beginPath();
+    g.moveTo(cx - w, bot);
+    g.quadraticCurveTo(cx - w * 1.05, top, cx, top);
+    g.quadraticCurveTo(cx + w * 1.05, top, cx + w, bot);
+    g.closePath();
+    var grd = g.createLinearGradient(cx - w, 0, cx + w, 0);
+    grd.addColorStop(0, '#8a5a12');
+    grd.addColorStop(0.28, '#ffd977');
+    grd.addColorStop(0.52, '#fff6cf');
+    grd.addColorStop(1, '#b8842a');
+    g.fillStyle = grd; g.fill();
+    g.beginPath(); g.ellipse(cx, bot, w * 1.08, S * 0.052, 0, 0, 6.284);
+    g.fillStyle = '#e8b84a'; g.fill();
+    g.beginPath(); g.arc(cx, bot + S * 0.095, S * 0.05, 0, 6.284);
+    g.fillStyle = '#f7df9a'; g.fill();
+    g.beginPath(); g.ellipse(cx - w * 0.34, top + S * 0.15, w * 0.2, S * 0.12, -0.32, 0, 6.284);
+    g.fillStyle = 'rgba(255,255,255,0.6)'; g.fill();
+    SPR[key] = c; return c;
+  }
+
+  function wreathSprite() {
+    var key = 'wreath';
+    if (SPR[key]) return SPR[key];
+    var S = 140, c = document.createElement('canvas');
+    c.width = c.height = S;
+    var g = c.getContext('2d');
+    var cx = S / 2, cy = S / 2, R = S * 0.34;
+    var greens = ['#14522c', '#1f6b3a', '#2e8b4f', '#3fa35f', '#57b877'];
+    for (var i = 0; i < 190; i++) {
+      var a = (i / 110) * Math.PI * 2 + (Math.random() - 0.5) * 0.05;
+      var rr = R * (0.8 + Math.random() * 0.32);
+      var x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+      g.beginPath();
+      g.ellipse(x, y, S * 0.06 * (0.8 + Math.random() * 0.7), S * 0.03, a + Math.PI / 2 + (Math.random() - 0.5) * 0.8, 0, 6.284);
+      g.fillStyle = greens[i % 5]; g.fill();
+    }
+    for (var k = 0; k < 7; k++) {
+      var aa = (k / 7) * Math.PI * 2 + 0.35;
+      g.beginPath();
+      g.arc(cx + Math.cos(aa) * R * 0.92, cy + Math.sin(aa) * R * 0.92, S * 0.042, 0, 6.284);
+      g.fillStyle = '#d92b3d'; g.fill();
+    }
+    g.fillStyle = '#b81c2b';
+    g.beginPath(); g.moveTo(cx, cy + R * 0.92); g.lineTo(cx - S * 0.095, cy + R * 1.16); g.lineTo(cx - S * 0.015, cy + R * 1.0); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(cx, cy + R * 0.92); g.lineTo(cx + S * 0.095, cy + R * 1.16); g.lineTo(cx + S * 0.015, cy + R * 1.0); g.closePath(); g.fill();
+    SPR[key] = c; return c;
   }
 
   function build() {
@@ -220,6 +276,20 @@
       }
     }
 
+    // 铃铛（挂在树上，随树转动 + 轻微摆动）
+    var BN = portrait ? 6 : 8;
+    for (var b = 0; b < BN; b++) {
+      bells.push({
+        u: 0.12 + Math.random() * 0.66,
+        a: Math.random() * Math.PI * 2,
+        size: (portrait ? 26 : 32) + Math.random() * 14,
+        ph: Math.random() * 6.283
+      });
+    }
+
+    // 花环（一左一右，挂在树身下部）
+    wreaths.push({ u: 0.18, a: 0.62, size: portrait ? 96 : 118, ph: 0.4 });
+    wreaths.push({ u: 0.10, a: Math.PI - 0.55, size: portrait ? 84 : 104, ph: 2.1 });
     var SN = portrait ? 420 : 520;
     for (var f = 0; f < SN; f++) {
       snow.push({
@@ -341,6 +411,42 @@
       ctx.drawImage(bimg, ox - orr, oy - orr, orr * 2, orr * 2);
     }
 
+    // 花环
+    for (var wr = 0; wr < wreaths.length; wr++) {
+      var WR = wreaths[wr];
+      var wa = WR.a + rot;
+      var wrr = radiusAt(WR.u) * 1.12;
+      var wx = CX + Math.sin(wa) * wrr;
+      var wy = BASE - (BASE - TOP) * WR.u;
+      var wdepth = 0.6 + 0.4 * (Math.cos(wa) * 0.5 + 0.5);
+      var wsz = WR.size * wdepth * (W / 900);
+      var wimg = wreathSprite();
+      ctx.globalAlpha = 0.92;
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.rotate(Math.sin(t * 0.8 + WR.ph) * 0.06);
+      ctx.drawImage(wimg, -wsz / 2, -wsz / 2, wsz, wsz);
+      ctx.restore();
+    }
+
+    // 铃铛
+    for (var bl = 0; bl < bells.length; bl++) {
+      var BE = bells[bl];
+      var ba = BE.a + rot;
+      var brr = radiusAt(BE.u) * 1.04;
+      var bx = CX + Math.sin(ba) * brr;
+      var by = BASE - (BASE - TOP) * BE.u;
+      var bdepth = 0.55 + 0.45 * (Math.cos(ba) * 0.5 + 0.5);
+      var bsz = BE.size * bdepth * (W / 900);
+      var bimg = bellSprite();
+      ctx.globalAlpha = 0.9 * bdepth;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(Math.sin(t * 1.6 + BE.ph) * 0.16);
+      ctx.drawImage(bimg, -bsz / 2, -bsz * 0.42, bsz, bsz);
+      ctx.restore();
+    }
+
     // 星星
     for (var s3 = 0; s3 < star.length; s3++) {
       var S = star[s3];
@@ -403,20 +509,28 @@
       ctx.textBaseline = 'middle';
     }
 
-    // 文字
-    ctx.globalAlpha = 0.9;
+    // 文字：上白下绿，像雪积在叶子上
+    var lines = ['冬天的花与麦芽糖都很甜', '而我的又一年圣诞，依然只想和你一起过'];
+    var fs = Math.min(W * 0.92 / 19, Math.min(W, H) * 0.072);
+    fs = Math.max(12, fs);
+    ctx.globalAlpha = 0.96;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    var fs = Math.round(Math.min(W, H) * (H > W ? 0.062 : 0.048));
-    ctx.font = 'italic ' + fs + 'px Georgia, "Times New Roman", serif';
-    var grad = ctx.createLinearGradient(CX - W * 0.2, 0, CX + W * 0.2, 0);
-    grad.addColorStop(0, 'rgba(198,255,228,0.55)');
-    grad.addColorStop(0.5, 'rgba(255,252,235,0.95)');
-    grad.addColorStop(1, 'rgba(170,235,205,0.55)');
-    ctx.fillStyle = grad;
-    ctx.shadowColor = 'rgba(120,240,190,0.42)';
-    ctx.shadowBlur = 16;
-    ctx.fillText('Merry Christmas', CX, BASE + (H - BASE) * 0.42);
+    ctx.font = fs + 'px "STKaiti","KaiTi","Songti SC","SimSun",serif';
+    var lineH = fs * 1.58;
+    var blockTop = BASE + (H - BASE) * 0.26;
+    for (var li3 = 0; li3 < lines.length; li3++) {
+      var ly = blockTop + li3 * lineH;
+      var tg = ctx.createLinearGradient(0, ly - fs * 0.62, 0, ly + fs * 0.62);
+      tg.addColorStop(0.00, 'rgba(255,255,255,1)');
+      tg.addColorStop(0.34, 'rgba(238,255,246,0.98)');
+      tg.addColorStop(0.58, 'rgba(168,232,196,0.97)');
+      tg.addColorStop(1.00, 'rgba(46,140,96,0.96)');
+      ctx.fillStyle = tg;
+      ctx.shadowColor = 'rgba(150,255,205,0.38)';
+      ctx.shadowBlur = 14;
+      ctx.fillText(lines[li3], CX, ly);
+    }
     ctx.shadowBlur = 0;
 
     ctx.globalAlpha = 1;
