@@ -38,6 +38,16 @@
   var audioReady = false, analyser = null, freqData = null, audioCtx = null;
   var beat = 0, energyAvg = 0, rotPhase = 0, flowPhase = 0;
   var prevSpec = new Float32Array(64);
+  // URL 参数：?speed=0.6&flow=0.2&beat=2&mute=1
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search);
+      if (q.get('speed')) ROT_SPEED = parseFloat(q.get('speed')) || ROT_SPEED;
+      if (q.get('flow')) FLOW_SPEED = parseFloat(q.get('flow')) || FLOW_SPEED;
+      if (q.get('beat')) BEAT_BOOST = parseFloat(q.get('beat'));
+      if (q.get('mute') === '1') window.__mute = true;
+    } catch (e) {}
+  })();
   var ROT_SPEED = 0.24;
   var TURNS = 3.2;
 
